@@ -16,42 +16,38 @@ const observations = entries
   .slice(0, 5);
 
 /*
- * RC1.2 canonical mobile geometry measured against the locked 941 × 1672 plate.
- * These are live HTML overlays; the five foreground Liberi remain blank in the image.
+ * Approved RC2.13 geometry, measured against the 941 × 1988 portrait.
+ * Relative to the artwork itself, never the browser viewport.
  */
-const libri = [
-  { left: '5.8%',  top: '70.0%', width: '13.5%', height: '15.0%' },
-  { left: '23.9%', top: '70.0%', width: '14.5%', height: '15.0%' },
-  { left: '42.2%', top: '70.0%', width: '14.2%', height: '15.0%' },
-  { left: '60.3%', top: '70.0%', width: '14.3%', height: '15.0%' },
-  { left: '78.5%', top: '70.0%', width: '14.2%', height: '15.0%' },
-];
+const libri = [2.44, 21.54, 40.64, 59.74, 78.84];
 ---
 
 <section class="mobile-room mobile-reading-room" aria-label="The Reading Room">
-  <img
-    class="mobile-room__plate mobile-reading-room__plate"
-    src={plate.src}
-    width={plate.width}
-    height={plate.height}
-    alt="The Reading Room, with five blank stone Liberi in the foreground."
-    loading="eager"
-    decoding="async"
-  />
+  <div class="mobile-reading-room__canvas">
+    <img
+      class="mobile-room__plate mobile-reading-room__plate"
+      src={plate.src}
+      width={plate.width}
+      height={plate.height}
+      alt="The Reading Room, with five blank stone Liberi in the foreground."
+      loading="eager"
+      decoding="async"
+    />
 
-  <ol class="mobile-reading-room__libri" aria-label="Five most recent observations">
-    {observations.map((observation, index) => {
-      const liber = libri[index];
-      return (
-        <li style={`--left-num:${parseFloat(liber.left)};--top-num:${parseFloat(liber.top)};--width-num:${parseFloat(liber.width)};--height-num:${parseFloat(liber.height)};`}>
-          <a href={observation.href} aria-label={`Read ${observation.title}`}>
-            <span class="mobile-reading-room__category">Observation</span>
-            <span class="mobile-reading-room__title">{observation.title}</span>
-          </a>
-        </li>
-      );
-    })}
-  </ol>
+    <ol class="mobile-reading-room__libri" aria-label="Five most recent observations">
+      {observations.map((observation, index) => {
+        const left = libri[index];
+        return (
+          <li style={`--left:${left}%;`}>
+            <a href={observation.href} aria-label={`Read ${observation.title}`}>
+              <span class="mobile-reading-room__category">Observation</span>
+              <span class="mobile-reading-room__title">{observation.title}</span>
+            </a>
+          </li>
+        );
+      })}
+    </ol>
+  </div>
 </section>
 
 <style>
@@ -59,12 +55,44 @@ const libri = [
     height: 100svh;
     min-height: 100svh;
     background: #120d09;
+    container-type: size;
   }
 
   @supports (height: 100dvh) {
     .mobile-reading-room {
       height: 100dvh;
       min-height: 100dvh;
+    }
+  }
+
+  /*
+   * The image and its clickable inscriptions share one proportional canvas.
+   * Keep the full artwork width on normal portrait devices. On an unusually
+   * short/wide viewport, cap the canvas width so the complete stone faces and
+   * their links remain inside the centered crop. On taller/narrower screens,
+   * preserve the complete width rather than crop the outside plates.
+   */
+  .mobile-reading-room__canvas {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: min(100%, 59vh);
+    width: min(100%, 59svh);
+    aspect-ratio: 941 / 1988;
+    transform: translate(-50%, -50%);
+    container-type: inline-size;
+    z-index: 0;
+  }
+
+  @supports (height: 100dvh) {
+    .mobile-reading-room__canvas {
+      width: min(100%, 59dvh);
+    }
+  }
+
+  @supports (width: 1cqh) {
+    .mobile-reading-room__canvas {
+      width: min(100%, 59cqh);
     }
   }
 
@@ -88,52 +116,14 @@ const libri = [
     pointer-events: none;
   }
 
+  /* Preserve the approved five-plate calibration inside the shared canvas. */
   .mobile-reading-room__libri li {
     position: absolute;
-    /*
-     * Reproject source-image percentages through the same centered `cover`
-     * transform used by the locked 941 × 1672 mobile plate.
-     * Source aspect ratio: 941 / 1672 = 0.5627990.
-     */
-    --cover-width: max(100vw, calc(100svh * 0.5627990));
-    --cover-height: max(100svh, calc(100vw / 0.5627990));
-    left: calc(50% + (var(--left-num) - 50) * var(--cover-width) / 100);
-    top: calc(50% + (var(--top-num) - 50) * var(--cover-height) / 100);
-    width: calc(var(--width-num) * var(--cover-width) / 100);
-    height: calc(var(--height-num) * var(--cover-height) / 100);
+    left: var(--left);
+    top: 75.61%;
+    width: 18.82%;
+    height: 13.47%;
   }
-
-  @supports (height: 100dvh) {
-    .mobile-reading-room__libri li {
-      --cover-width: max(100vw, calc(100dvh * 0.5627990));
-      --cover-height: max(100dvh, calc(100vw / 0.5627990));
-    }
-  }
-
-  /*
-   * RC2.13 — Canonical mobile Liber overlay geometry.
-   *
-   * Liber I was the measured/verified working overlay on the locked 941 × 1988
-   * mobile plate. That geometry is now the template for every foreground Liber.
-   * The horizontal spacing from RC2.6 is preserved; only the proven Liber I
-   * calibration is replicated across the row.
-   *
-   * IMPORTANT: future Observation tiles inherit these same coordinates. Do not
-   * special-case a newly published work by index.
-   */
-  .mobile-reading-room__libri li {
-    top: 75.61% !important;
-    width: 18.82% !important;
-    height: 13.47% !important;
-  }
-
-  .mobile-reading-room__libri li:nth-child(1) { left: 2.44% !important; }
-  .mobile-reading-room__libri li:nth-child(2) { left: 21.54% !important; }
-  .mobile-reading-room__libri li:nth-child(3) { left: 40.64% !important; }
-  .mobile-reading-room__libri li:nth-child(4) { left: 59.74% !important; }
-  .mobile-reading-room__libri li:nth-child(5) { left: 78.84% !important; }
-
-
 
   .mobile-reading-room__libri a {
     pointer-events: auto;
@@ -204,6 +194,17 @@ const libri = [
     text-align: center;
     text-wrap: balance;
     transform: translateY(3px);
+  }
+
+  @container (max-width: 319px) {
+    .mobile-reading-room__title {
+      font-size: min(clamp(0.49rem, 1.95vw, 0.64rem), 2.45cqw);
+      overflow-wrap: anywhere;
+    }
+
+    .mobile-reading-room__category::after {
+      font-size: min(clamp(0.38rem, 1.50vw, 0.50rem), 1.9cqw);
+    }
   }
 
   .mobile-reading-room__date {
